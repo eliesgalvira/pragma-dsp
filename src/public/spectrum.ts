@@ -109,24 +109,21 @@ const findPeak = (
   };
 };
 
-export function spectrum(
+/** Shared with the Effect wrapper, which supplies cached FFTs and windows. */
+export const spectrumWith = (
+  source: {
+    fft: (size: number) => FFT;
+    window: (type: WindowType, size: number) => Float64Array;
+  },
   samples: ArrayLike<number>,
-  options: SpectrumOptions & { returnComplex: true }
-): SpectrumResultComplex;
-export function spectrum(
-  samples: ArrayLike<number>,
-  options?: SpectrumOptions
-): SpectrumResult;
-export function spectrum(
-  samples: ArrayLike<number>,
-  options: SpectrumOptions = {}
-): SpectrumResult | SpectrumResultComplex {
+  options: SpectrumOptions
+): SpectrumResultComplex => {
   const sampleRate = options.sampleRate ?? 1;
   const sides: FftSides = options.sides ?? "one";
   const targetSize = options.fftSize ?? nextPowerOfTwo(samples.length);
-  const fft = new FFT(targetSize);
+  const fft = source.fft(targetSize);
   const windowType: WindowType = options.window ?? "rect";
-  const window = createWindow(windowType, targetSize);
+  const window = source.window(windowType, targetSize);
 
   const frame = buildFrame(samples, targetSize);
   const windowed = applyWindow(frame, window);
@@ -146,16 +143,31 @@ export function spectrum(
   const peak = findPeak(amplitude, frequencies);
   peak.phase = phaseBins[peak.index] ?? 0;
 
-  const result: SpectrumResult | SpectrumResultComplex = {
+  return {
     frequencies,
     amplitude,
     phase: phaseBins,
-    peak
+    peak,
+    complex: spectrumComplex
   };
-
-  if (options.returnComplex === true) {
-    return { ...result, complex: spectrumComplex };
-  }
-
-  return result;
 };
+
+export function spectrum(
+  samples: ArrayLike<number>,
+  options: SpectrumOptions & { returnComplex: true }
+): SpectrumResultComplex;
+export function spectrum(
+  samples: ArrayLike<number>,
+  options?: SpectrumOptions
+): SpectrumResult;
+export function spectrum(
+  samples: ArrayLike<number>,
+  options: SpectrumOptions = {}
+): SpectrumResult | SpectrumResultComplex {
+  const { complex, ...result } = spectrumWith(
+    { fft: (size) => new FFT(size), window: createWindow },
+    samples,
+    options
+  );
+  return options.returnComplex === true ? { ...result, complex } : result;
+}

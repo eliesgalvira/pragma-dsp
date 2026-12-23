@@ -1,3 +1,4 @@
+import { magnitudeToDb } from "../analysis/spectral.ts";
 import type { ComplexArray } from "../core/fft.ts";
 import { createComplexArray } from "../core/fft.ts";
 import {
@@ -310,15 +311,9 @@ export function spectrogram(
         });
   const floorDb = options.floorDb ?? -80;
 
-  const dbFrames = stftResult.frames.map((frame) => {
-    const values = new Float64Array(frame.magnitudes.length);
-    for (let index = 0; index < frame.magnitudes.length; index++) {
-      const magnitude = frame.magnitudes[index] ?? 0;
-      const db = magnitude > 0 ? 20 * Math.log10(magnitude) : floorDb;
-      values[index] = db < floorDb ? floorDb : db;
-    }
-    return values;
-  });
+  const dbFrames = stftResult.frames.map((frame) =>
+    magnitudeToDb(frame.magnitudes, { floorDb }),
+  );
 
   return {
     stft: stftResult,
