@@ -165,7 +165,7 @@
     "test:reallife": "vitest run test/reallife/",
     "check:pack": "pnpm pack --dry-run",
     "check:exports": "node scripts/check-package-exports.mjs",
-    "check:tree-shaking": "is-tree-shakable && is-tree-shakable --resolution web",
+    "check:tree-shaking": "is-tree-shakable && is-tree-shakable --resolution web && d=$(mktemp -d) && trap 'rm -rf $d' EXIT && cp -R dist $d && node $d/dist/index.mjs",
     "release:check": "pnpm run build && pnpm run typecheck && pnpm run test && pnpm run check:pack && pnpm run check:exports && pnpm run check:tree-shaking",
     "release:alpha": "pnpm run release:check && npm publish --tag alpha",
     "release:latest": "pnpm run release:check && npm publish --tag latest",
